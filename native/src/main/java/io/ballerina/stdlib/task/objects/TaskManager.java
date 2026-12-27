@@ -212,17 +212,20 @@ public class TaskManager {
 
     public void unScheduleJob(Integer jobId) throws SchedulerException, SchedulingException {
         this.scheduler.unscheduleJob(getTrigger(jobId).getKey());
-        if (getAllRunningJobs().isEmpty()) {
-            this.scheduler.shutdown();
-        }
+        shutdownSchedulerIfIdle();
     }
 
     public void unScheduleJob(String serviceId) throws SchedulerException {
         if (this.serviceTriggerInfoMap.containsKey(serviceId)) {
             this.scheduler.unscheduleJob(this.serviceTriggerInfoMap.get(serviceId).getKey());
-            if (getAllRunningServices().isEmpty()) {
-                this.scheduler.shutdown();
-            }
+            shutdownSchedulerIfIdle();
+        }
+    }
+
+    // Jobs and listener services share one scheduler, so it can be shut down only when both are finished.
+    private void shutdownSchedulerIfIdle() throws SchedulerException {
+        if (getAllRunningJobs().isEmpty() && getAllRunningServices().isEmpty()) {
+            this.scheduler.shutdown();
         }
     }
 
